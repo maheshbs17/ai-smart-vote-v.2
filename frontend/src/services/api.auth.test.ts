@@ -33,34 +33,40 @@ describe("citizen email and password authentication", () => {
       error: null,
     });
 
-    describe("demo session API errors", () => {
-      it("does not expire a demo session when a protected API returns 401", async () => {
-        useAuthStore.getState().setDemoUser({
-          id: "demo-administrator",
-          email: "administrator@demo.local",
-          fullName: "Demo Administrator",
-          role: "administrator",
-          isActive: true,
-          consentGranted: false,
-          faceEnrolled: false,
-          irisEnrolled: false,
-          createdAt: new Date().toISOString(),
-        });
-        authMocks.getSession.mockResolvedValue({
-          data: { session: null },
-          error: null,
-        });
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-          Response.json({ detail: "Authentication required." }, { status: 401 }),
-        ));
-
-        await expect(adminApi.getOverview()).rejects.toMatchObject({ status: 401 });
-        expect(useAuthStore.getState().sessionExpired).toBe(false);
-        expect(useAuthStore.getState().user?.id).toBe("demo-administrator");
-      });
-    });
     authMocks.signInWithPassword.mockResolvedValue({ data: { user: authUser }, error: null });
     authMocks.signOut.mockResolvedValue({ error: null });
+  });
+
+  describe("demo session API errors", () => {
+    afterEach(() => {
+      useAuthStore.getState().clearAuth();
+      vi.unstubAllGlobals();
+    });
+
+    it("does not expire a demo session when a protected API returns 401", async () => {
+      useAuthStore.getState().setDemoUser({
+        id: "demo-administrator",
+        email: "administrator@demo.local",
+        fullName: "Demo Administrator",
+        role: "administrator",
+        isActive: true,
+        consentGranted: false,
+        faceEnrolled: false,
+        irisEnrolled: false,
+        createdAt: new Date().toISOString(),
+      });
+      authMocks.getSession.mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+        Response.json({ detail: "Authentication required." }, { status: 401 }),
+      ));
+
+      await expect(adminApi.getOverview()).rejects.toMatchObject({ status: 401 });
+      expect(useAuthStore.getState().sessionExpired).toBe(false);
+      expect(useAuthStore.getState().user?.id).toBe("demo-administrator");
+    });
   });
 
   afterEach(() => {
